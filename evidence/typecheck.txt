@@ -1,0 +1,1 @@
+strict TypeScript check exit=0
