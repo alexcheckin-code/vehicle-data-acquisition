@@ -1,0 +1,93 @@
+
+> vehicle-data-acquisition@0.1.0 live
+> node --experimental-strip-types src/cli.ts --live
+
+(node:731) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{
+  "mode": "live",
+  "imports": [
+    {
+      "observedAt": "2026-12-01T00:00:00Z",
+      "source": "synthetic-auction",
+      "received": 3,
+      "inserted": 2,
+      "updated": 0,
+      "unchanged": 0,
+      "rejected": [
+        {
+          "row": 3,
+          "uid": "BAD",
+          "reason": "Invalid modern VIN format"
+        }
+      ]
+    },
+    {
+      "observedAt": "2026-12-01T00:00:00Z",
+      "source": "synthetic-dealer",
+      "received": 1,
+      "inserted": 1,
+      "updated": 0,
+      "unchanged": 0,
+      "rejected": []
+    },
+    {
+      "observedAt": "2026-12-02T00:00:00Z",
+      "source": "synthetic-auction",
+      "received": 3,
+      "inserted": 0,
+      "updated": 0,
+      "unchanged": 2,
+      "rejected": [
+        {
+          "row": 3,
+          "uid": "BAD",
+          "reason": "Invalid modern VIN format"
+        }
+      ]
+    },
+    {
+      "observedAt": "2026-12-02T00:00:00Z",
+      "source": "synthetic-dealer",
+      "received": 1,
+      "inserted": 0,
+      "updated": 0,
+      "unchanged": 1,
+      "rejected": []
+    },
+    {
+      "observedAt": "2026-12-03T00:00:00Z",
+      "source": "synthetic-auction",
+      "received": 2,
+      "inserted": 0,
+      "updated": 1,
+      "unchanged": 1,
+      "rejected": []
+    },
+    {
+      "observedAt": "2026-12-04T00:00:00Z",
+      "source": "synthetic-dealer",
+      "received": 2,
+      "inserted": 1,
+      "updated": 1,
+      "unchanged": 0,
+      "rejected": []
+    }
+  ],
+  "enrichment": {
+    "enriched": 0,
+    "skipped": 1,
+    "failed": 1
+  },
+  "totals": {
+    "vehicles": 2,
+    "listings": 4,
+    "history": 6
+  },
+  "issues": [
+    {
+      "vehicleId": "384fbaea610dc405bdff00890509ae8fe12d5979484ed3f1e2a853b641e65cf7",
+      "message": "fetch failed"
+    }
+  ]
+}
