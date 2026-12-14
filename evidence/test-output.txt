@@ -1,0 +1,88 @@
+
+> vehicle-data-acquisition@0.1.0 test
+> node --experimental-strip-types --test test/*.test.ts
+
+TAP version 13
+# (node:684) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: initial import: valid rows and separate vehicle/listing identities
+ok 1 - initial import: valid rows and separate vehicle/listing identities
+  ---
+  duration_ms: 3.588349
+  type: 'test'
+  ...
+# Subtest: idempotent replay including history
+ok 2 - idempotent replay including history
+  ---
+  duration_ms: 2.148626
+  type: 'test'
+  ...
+# Subtest: asking price change and repeat sale with distinct UID
+ok 3 - asking price change and repeat sale with distinct UID
+  ---
+  duration_ms: 3.23436
+  type: 'test'
+  ...
+# Subtest: auction sold transition records price and status separately
+ok 4 - auction sold transition records price and status separately
+  ---
+  duration_ms: 0.595454
+  type: 'test'
+  ...
+# Subtest: reject invalid record, no partial write
+ok 5 - reject invalid record, no partial write
+  ---
+  duration_ms: 0.229225
+  type: 'test'
+  ...
+# Subtest: historical chassis accepted but not merged across unrelated sources
+ok 6 - historical chassis accepted but not merged across unrelated sources
+  ---
+  duration_ms: 0.248041
+  type: 'test'
+  ...
+# Subtest: same UID across sources is safe; repeated UID in same snapshot rejected
+ok 7 - same UID across sources is safe; repeated UID in same snapshot rejected
+  ---
+  duration_ms: 0.559839
+  type: 'test'
+  ...
+# Subtest: identity conflict and invalid date/price rejected
+ok 8 - identity conflict and invalid date/price rejected
+  ---
+  duration_ms: 0.522044
+  type: 'test'
+  ...
+# Subtest: unclassified auction price is not a sold price or bid
+ok 9 - unclassified auction price is not a sold price or bid
+  ---
+  duration_ms: 0.393858
+  type: 'test'
+  ...
+# Subtest: CSV supports official template quirks and rejects malformed widths
+ok 10 - CSV supports official template quirks and rejects malformed widths
+  ---
+  duration_ms: 0.659014
+  type: 'test'
+  ...
+# Subtest: actual captured NHTSA response enrichment; outage preserves existing fields
+ok 11 - actual captured NHTSA response enrichment; outage preserves existing fields
+  ---
+  duration_ms: 0.932499
+  type: 'test'
+  ...
+# Subtest: NHTSA mismatch or error code cannot overwrite verified facts
+ok 12 - NHTSA mismatch or error code cannot overwrite verified facts
+  ---
+  duration_ms: 0.654151
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 287.862521
