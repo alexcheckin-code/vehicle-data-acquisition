@@ -1,0 +1,7 @@
+{
+  "url":"https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/1HGCM82633A004352?format=json&modelyear=2003",
+  "retrievedAt":"2026-12-14",
+  "mode":"captured",
+  "captureNote":"Selected fields transcribed from actual public API JSON returned through TinyFish fetch on 2026-12-14 (ttl=0, live preferred; 945 ms reported). Not raw bytes or a new network call during replay.",
+  "response":{"Count":1,"SearchCriteria":"VIN(s): 1HGCM82633A004352","Results":[{"VIN":"1HGCM82633A004352","Make":"HONDA","Model":"Accord","ModelYear":"2003","ErrorCode":"0","ErrorText":"0 - VIN decoded clean. Check Digit (9th position) is correct","BodyClass":"Coupe","EngineCylinders":"6","EngineHP":"240","EngineModel":"J30A4","FuelTypePrimary":"Gasoline","DisplacementL":"2.998832712","PlantCountry":"UNITED STATES (USA)","Trim":"EX-V6","TransmissionStyle":"Automatic"}]}
+}
