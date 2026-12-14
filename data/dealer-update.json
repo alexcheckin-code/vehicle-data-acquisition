@@ -1,0 +1,32 @@
+[
+  {
+    "vin": "1HGCM82633A004352",
+    "year": 2003,
+    "make": "Honda",
+    "model": "Accord",
+    "odometer": 144841,
+    "odometer_type": "km",
+    "currency": "USD",
+    "description": "Synthetic listing, not a real offer.",
+    "uid": "D-1",
+    "url": "https://dealer.example.invalid/D-1",
+    "ask_price": 9500,
+    "in_stock_date": "11/20/2026"
+  },
+  {
+    "vin": "1HGCM82633A004352",
+    "year": 2003,
+    "make": "Honda",
+    "model": "Accord",
+    "odometer": 144841,
+    "odometer_type": "km",
+    "currency": "USD",
+    "description": "Synthetic listing, not a real offer.",
+    "uid": "D-2",
+    "url": "https://dealer.example.invalid/D-2",
+    "ask_price": 11000,
+    "in_stock_date": "12/04/2026",
+    "sold_date": "12/04/2026",
+    "sold_price": 10500
+  }
+]
