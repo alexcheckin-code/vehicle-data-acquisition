@@ -1,0 +1,61 @@
+
+> vehicle-data-acquisition@0.1.0 ingest
+> node --experimental-strip-types src/ingest-file.ts auction csv a data/auction-initial.csv <temporary-state.json>
+
+(node:763) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{
+  "report": {
+    "source": "a",
+    "received": 3,
+    "inserted": 2,
+    "updated": 0,
+    "unchanged": 0,
+    "rejected": [
+      {
+        "row": 3,
+        "uid": "BAD",
+        "reason": "Invalid modern VIN format"
+      }
+    ]
+  },
+  "enrichment": null
+}
+first exit=1 (expected 1: malformed VIN)
+
+> vehicle-data-acquisition@0.1.0 ingest
+> node --experimental-strip-types src/ingest-file.ts dealer json d data/dealer-initial.json <temporary-state.json>
+
+(node:786) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{
+  "report": {
+    "source": "d",
+    "received": 1,
+    "inserted": 1,
+    "updated": 0,
+    "unchanged": 0,
+    "rejected": []
+  },
+  "enrichment": null
+}
+second exit=0
+
+> vehicle-data-acquisition@0.1.0 ingest
+> node --experimental-strip-types src/ingest-file.ts dealer json d data/dealer-initial.json <temporary-state.json>
+
+(node:809) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{
+  "report": {
+    "source": "d",
+    "received": 1,
+    "inserted": 0,
+    "updated": 0,
+    "unchanged": 1,
+    "rejected": []
+  },
+  "enrichment": null
+}
+replay exit=0
+Persisted state contents PASS
