@@ -1,0 +1,4 @@
+uid,lot_id,vin,title,year,make,model,submodel,trim,body_style,odometer,odometer_type,total_mileage_unknown,exterior_color,interior_color,doors,engine,transmission_type,description,options,url,country,city,state,zipcode,main_image,images,status,lot_date,price,currency
+A-1,,1HGCM82633A004352,,2003,Honda,Accord,,,,90000,mi,,,,,,,"Synthetic listing, not a real offer.",,https://auction.example.invalid/A-1,,,,,,,AVAILABLE,12/03/2026,,USD
+A-2,,CH-12345,,1963,Porsche,356,,,,90000,mi,,,,,,,"Synthetic listing, not a real offer.",,https://auction.example.invalid/A-2,,,,,,,NOT_SOLD,12/01/2026,35000,USD
+BAD,,INVALID,,2003,Honda,Accord,,,,90000,mi,,,,,,,"Synthetic listing, not a real offer.",,https://auction.example.invalid/A-1,,,,,,,AVAILABLE,12/03/2026,,USD
