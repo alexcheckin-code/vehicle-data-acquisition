@@ -1,0 +1,66 @@
+{
+  "sourceCommit": "5f7e6f49817cbdf8f8774621c24b96080aef4507",
+  "run": 49792493826,
+  "job": 153403381991,
+  "benchmark": [
+    {
+      "count": 1000,
+      "firstMs": 14.760663000000008,
+      "replayMs": 14.815155999999988,
+      "storageMs": 10.156628999999995,
+      "bytes": 1350134,
+      "rssBytes": 114544640,
+      "node": "v22.16.0",
+      "scope": "synthetic single-VIN in-memory import/replay and JSON round trip"
+    },
+    {
+      "count": 10000,
+      "firstMs": 70.38520099999998,
+      "replayMs": 79.513248,
+      "storageMs": 83.21632399999999,
+      "bytes": 13518134,
+      "rssBytes": 184635392,
+      "node": "v22.16.0",
+      "scope": "synthetic single-VIN in-memory import/replay and JSON round trip"
+    },
+    {
+      "count": 25000,
+      "firstMs": 116.69716300000005,
+      "replayMs": 179.00737799999996,
+      "storageMs": 225.381345,
+      "bytes": 33828134,
+      "rssBytes": 283611136,
+      "node": "v22.16.0",
+      "scope": "synthetic single-VIN in-memory import/replay and JSON round trip"
+    }
+  ],
+  "live": {
+    "report": {
+      "enriched": 1,
+      "skipped": 0,
+      "failed": 0
+    },
+    "issues": [],
+    "enrichment": {
+      "source": "https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/1HGCM82633A004352?format=json&modelyear=2003",
+      "retrievedAt": "2026-12-16T12:05:54.439Z",
+      "mode": "live",
+      "fields": {
+        "BodyClass": "Coupe",
+        "EngineCylinders": "6",
+        "EngineHP": "240",
+        "EngineModel": "J30A4",
+        "FuelTypePrimary": "Gasoline",
+        "DisplacementL": "2.998832712",
+        "PlantCountry": "UNITED STATES (USA)",
+        "Trim": "EX-V6",
+        "TransmissionStyle": "Automatic"
+      }
+    }
+  },
+  "npmAudit": {
+    "reportedVulnerabilities": 0,
+    "dependencyTotal": 3
+  },
+  "limitations": "Historical selected log fields; not production or independent security certification."
+}
