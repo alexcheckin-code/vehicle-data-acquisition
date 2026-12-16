@@ -23,3 +23,35 @@ test('unclassified auction price is not a sold price or bid', () => { const s = 
 test('CSV supports official template quirks and rejects malformed widths', () => { assert.deepEqual(parseCsv('uid,description,odometer\r\n1,"a, ""b""","\n64886"\r\n'), [{ uid: '1', description: 'a, "b"', odometer: '\n64886' }]); assert.throws(() => parseCsv('a,b\n1')); assert.throws(() => parseCsv('a,b\n1,"bad')); });
 test('actual captured NHTSA response enrichment; outage preserves existing fields', async () => { const s = run(); const capture = JSON.parse(readFileSync(new URL('../evidence/nhtsa-honda.json', import.meta.url), 'utf8')); assert.deepEqual(await enrich(s, async () => capture), { enriched: 1, skipped: 1, failed: 0 }); const v = s.vehicles[listing(s, 'A-1').vehicleId]; assert.equal(v.enrichment?.fields.EngineHP, '240'); assert.equal(v.enrichment?.fields.EngineModel, 'J30A4'); assert.equal(v.enrichment?.mode, 'captured'); const previous = structuredClone(v.enrichment); assert.equal((await enrich(s, async () => { throw Error('Simulated network outage'); })).failed, 1); assert.deepEqual(v.enrichment, previous); assert.equal(Object.keys(s.listings).length, 3); });
 test('NHTSA mismatch or error code cannot overwrite verified facts', async () => { const s = run(); const c = JSON.parse(readFileSync(new URL('../evidence/nhtsa-honda.json', import.meta.url), 'utf8')); c.response.Results[0].ErrorCode = '6'; assert.equal((await enrich(s, async () => c)).failed, 1); assert.equal(s.vehicles[listing(s, 'A-1').vehicleId].enrichment, undefined); });
+
+test('older snapshot cannot overwrite newer data, including unchanged observation', () => {
+    const state = empty();
+    ingest(state, [D[0]], d, '2026-12-04');
+    ingest(state, [D[0]], d, '2026-12-06');
+    const previous = structuredClone(state);
+    assert.equal(ingest(state, [{ ...D[0], ask_price: 1 }], d, '2026-12-05').rejected.length, 1);
+    assert.deepEqual(state, previous);
+});
+test('conflicting new VIN identities are rejected regardless of row order', () => {
+    const rows = [D[0], { ...D[0], uid: 'other', model: 'Civic' }];
+    for (const input of [rows, [...rows].reverse()]) {
+        const state = empty();
+        assert.equal(ingest(state, input, d, t).rejected.length, 2);
+        assert.deepEqual(state, empty());
+    }
+});
+test('sold status requires sale evidence and dates in order', () => {
+    const state = empty();
+    assert.equal(ingest(state, [{ ...D[0], status: 'SOLD', sold_price: '', sold_date: '' }], d, t).rejected.length, 1);
+    assert.equal(ingest(state, [{ ...D[0], status: 'SOLD', sold_price: 10, sold_date: '2026-01-01', in_stock_date: '2026-02-01' }], d, t).rejected.length, 1);
+});
+test('partial decode cannot erase existing enrichment', async () => {
+    const state = run();
+    const capture = JSON.parse(readFileSync(new URL('../evidence/nhtsa-honda.json', import.meta.url), 'utf8'));
+    await enrich(state, async () => capture);
+    const vehicle = state.vehicles[listing(state, 'A-1').vehicleId];
+    const previous = structuredClone(vehicle.enrichment);
+    delete capture.response.Results[0].EngineHP;
+    assert.equal((await enrich(state, async () => capture)).failed, 1);
+    assert.deepEqual(vehicle.enrichment, previous);
+});

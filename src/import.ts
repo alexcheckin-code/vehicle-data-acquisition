@@ -53,6 +53,7 @@ export type State = {
         before: Listing | null;
         after: Listing;
     }[];
+    sourceObservedAt?: Record<string, string>;
     enrichmentIssues: {
         vehicleId: string;
         message: string;
@@ -76,46 +77,57 @@ function bool(x: unknown): boolean | null { const s = str(x).toLowerCase(); if (
     return null; if (s === 'true' || s === 'false')
     return s === 'true'; throw Error('Invalid mileage flag'); }
 // CSV: quoted commas, escaped quotes, CRLF, embedded newlines; reject ambiguous malformed files.
-export function parseCsv(text: string): Row[] { const rows: string[][] = []; let row: string[] = [], cell = '', quoted = false, closed = false; text = text.replace(/^\uFEFF/, ''); function field() { row.push(cell); cell = ''; closed = false; } function line() { field(); if (row.some(x => x !== ''))
-    rows.push(row); row = []; } for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quoted) {
-        if (c === '"') {
-            if (text[i + 1] === '"') {
-                cell += '"';
-                i++;
-            }
-            else {
-                quoted = false;
-                closed = true;
-            }
-        }
-        else
-            cell += c;
-        continue;
+export function parseCsv(text: string): Row[] {
+    const rows: string[][] = [];
+    let row: string[] = [], cell = '', quoted = false, closed = false;
+    text = text.replace(/^\uFEFF/, '');
+    function field() {
+        row.push(cell);
+        cell = '';
+        closed = false;
     }
-    if (c === '"') {
-        if (cell || closed)
-            throw Error('Invalid CSV quote');
-        quoted = true;
-    }
-    else if (c === ',')
+    function line() {
         field();
-    else if (c === '\n' || c === '\r') {
-        if (c === '\r' && text[i + 1] === '\n')
-            i++;
-        line();
+        if (row.some(x => x !== '')) rows.push(row);
+        row = [];
     }
-    else {
-        if (closed)
-            throw Error('Unexpected text after CSV quote');
-        cell += c;
+    for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (quoted) {
+            if (c === '"') {
+                if (text[i + 1] === '"') {
+                    cell += '"';
+                    i++;
+                } else {
+                    quoted = false;
+                    closed = true;
+                }
+            } else cell += c;
+            continue;
+        }
+        if (c === '"') {
+            if (cell || closed) throw Error('Invalid CSV quote');
+            quoted = true;
+        } else if (c === ',') field();
+        else if (c === '\n' || c === '\r') {
+            if (c === '\r' && text[i + 1] === '\n') i++;
+            line();
+        } else {
+            if (closed) throw Error('Unexpected text after CSV quote');
+            cell += c;
+        }
     }
-} if (quoted)
-    throw Error('Unterminated CSV quote'); if (cell || row.length || closed)
-    line(); const header = rows.shift()?.map(s => s.trim()); if (!header?.length || header.some(x => !x) || new Set(header).size !== header.length)
-    throw Error('Invalid CSV header'); return rows.map((r, i) => { if (r.length !== header.length)
-    throw Error(`CSV width mismatch at record ${i + 2}`); return Object.fromEntries(header.map((h, j) => [h, r[j]])); }); }
+    if (quoted) throw Error('Unterminated CSV quote');
+    if (cell || row.length || closed) line();
+    const header = rows.shift()?.map(value => value.trim());
+    if (!header?.length || header.some(value => !value) || new Set(header).size !== header.length)
+        throw Error('Invalid CSV header');
+    return rows.map((record, index) => {
+        if (record.length !== header.length)
+            throw Error(`CSV width mismatch at record ${index + 2}`);
+        return Object.fromEntries(header.map((name, column) => [name, record[column]]));
+    });
+}
 export function parseInput(text: string, format: Source['format']): Row[] { if (format === 'csv')
     return parseCsv(text); const v: unknown = JSON.parse(text); if (!Array.isArray(v) || v.some(r => !r || typeof r !== 'object' || Array.isArray(r)))
     throw Error('Expected JSON array of objects'); return v; }
@@ -194,41 +206,102 @@ function normalize(r: Row, s: Source): Listing {
         status = raw ? states[raw] : saleEvidence ? 'sold' : 'available';
         if (saleEvidence && status !== 'sold')
             throw Error('Conflicting dealer sale evidence');
+        if (status === 'sold' && !saleEvidence)
+            throw Error('Missing dealer sale evidence');
+        if (soldDate && inStockDate && soldDate < inStockDate)
+            throw Error('Sale predates inventory');
         if (raw === 'HIGH_BID')
             throw Error('Unsupported dealer bid status');
     }
     return { id, source: s.id, uid, vehicleId, status, askingPrice, highestBid, soldPrice, unclassifiedPrice, currency, odometer, odometerUnit, mileageUnknown: bool(r.total_mileage_unknown), lotDate, soldDate, inStockDate, url, year, make: norm(make), model: norm(model), identifier, identifierType };
 }
-export function ingest(state: State, rows: Row[], source: Source, observedAt: string) { const report = { source: source.id, received: rows.length, inserted: 0, updated: 0, unchanged: 0, rejected: [] as {
-        row: number;
-        uid: string;
-        reason: string;
-    }[] }; const groups = new Map<string, number>(); for (const r of rows) {
-    const uid = str(r.uid);
-    if (uid)
-        groups.set(uid, (groups.get(uid) || 0) + 1);
-} for (const [index, r] of rows.entries()) {
-    try {
-        if ((groups.get(str(r.uid)) || 0) > 1)
-            throw Error('Duplicate UID in snapshot; ambiguous ordering');
-        const l = normalize(r, source);
-        const old = state.listings[l.id];
-        if (old && old.vehicleId !== l.vehicleId)
-            throw Error('Listing identity changed; review required');
-        const v = state.vehicles[l.vehicleId];
-        if (v && (v.year !== l.year || v.make !== l.make || v.model !== l.model))
-            throw Error('Vehicle identity conflict; review required');
-        if (old && JSON.stringify(old) === JSON.stringify(l)) {
+/**
+ * Apply one source snapshot. The caller supplies observation time, not import time.
+ * Older snapshots cannot overwrite newer data. Reject all conflicting new VIN
+ * identities rather than selecting a winner by row order.
+ */
+export function ingest(state: State, rows: Row[], source: Source, observedAt: string) {
+    const timestamp = Date.parse(observedAt);
+    if (!Number.isFinite(timestamp)) throw Error('Invalid observation time');
+
+    const report = {
+        source: source.id,
+        received: rows.length,
+        inserted: 0,
+        updated: 0,
+        unchanged: 0,
+        rejected: [] as { row: number; uid: string; reason: string }[],
+    };
+    const reject = (r: Row, index: number, reason: string) =>
+        report.rejected.push({ row: index + 1, uid: str(r.uid), reason });
+
+    // Legacy state has no source watermark; derive it from retained history.
+    const watermark = state.sourceObservedAt && Object.hasOwn(state.sourceObservedAt, source.id)
+        ? Date.parse(state.sourceObservedAt[source.id] ?? '') : NaN;
+    let previous = Number.isFinite(watermark) ? watermark : -Infinity;
+    for (const event of state.history) {
+        if (event.after.source !== source.id) continue;
+        const time = Date.parse(event.observedAt);
+        if (Number.isFinite(time)) previous = Math.max(previous, time);
+    }
+    if (timestamp < previous) {
+        rows.forEach((r, index) => reject(r, index, 'Stale source snapshot'));
+        return report;
+    }
+
+    const groups = new Map<string, number>();
+    for (const r of rows) {
+        const uid = str(r.uid);
+        if (uid) groups.set(uid, (groups.get(uid) ?? 0) + 1);
+    }
+
+    const candidates: { index: number; listing: Listing }[] = [];
+    const identities = new Map<string, Set<string>>();
+    for (const [index, r] of rows.entries()) {
+        try {
+            if ((groups.get(str(r.uid)) ?? 0) > 1)
+                throw Error('Duplicate UID in snapshot; ambiguous ordering');
+            const listing = normalize(r, source);
+            const old = state.listings[listing.id];
+            if (old && old.vehicleId !== listing.vehicleId)
+                throw Error('Listing identity changed; review required');
+            const existing = state.vehicles[listing.vehicleId];
+            if (existing && (existing.year !== listing.year || existing.make !== listing.make || existing.model !== listing.model))
+                throw Error('Vehicle identity conflict; review required');
+            const variants = identities.get(listing.vehicleId) ?? new Set<string>();
+            variants.add(JSON.stringify([listing.year, listing.make, listing.model]));
+            identities.set(listing.vehicleId, variants);
+            candidates.push({ index, listing });
+        } catch (error) {
+            reject(r, index, error instanceof Error ? error.message : String(error));
+        }
+    }
+
+    for (const { index, listing } of candidates) {
+        if ((identities.get(listing.vehicleId)?.size ?? 0) > 1) {
+            reject(rows[index]!, index, 'Conflicting vehicle identities in snapshot');
+            continue;
+        }
+        const old = state.listings[listing.id];
+        if (old && JSON.stringify(old) === JSON.stringify(listing)) {
             report.unchanged++;
             continue;
         }
-        if (!v)
-            state.vehicles[l.vehicleId] = { id: l.vehicleId, identifier: l.identifier, identifierType: l.identifierType, year: l.year, make: l.make, model: l.model };
-        state.listings[l.id] = l;
-        state.history.push({ listingId: l.id, observedAt, before: old || null, after: l });
-        old ? report.updated++ : report.inserted++;
+        if (!state.vehicles[listing.vehicleId]) {
+            const { vehicleId: id, identifier, identifierType, year, make, model } = listing;
+            state.vehicles[id] = { id, identifier, identifierType, year, make, model };
+        }
+        state.listings[listing.id] = listing;
+        state.history.push({ listingId: listing.id, observedAt, before: old ?? null, after: listing });
+        if (old) report.updated++;
+        else report.inserted++;
     }
-    catch (e) {
-        report.rejected.push({ row: index + 1, uid: str(r.uid), reason: e instanceof Error ? e.message : String(e) });
+    if (report.inserted + report.updated + report.unchanged > 0) {
+        // Object.fromEntries avoids special property setter names in source IDs.
+        state.sourceObservedAt = Object.fromEntries([
+            ...Object.entries(state.sourceObservedAt ?? {}), [source.id, observedAt],
+        ]);
     }
-} return report; }
+    report.rejected.sort((a, b) => a.row - b.row);
+    return report;
+}

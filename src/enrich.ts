@@ -34,6 +34,12 @@ export async function enrich(state: State, provider: Provider) { const report = 
         }
         if (!Object.keys(fields).length)
             throw Error('No decoded characteristics');
+        // A partial or stale capture must not erase previously verified facts.
+        if (!Number.isFinite(Date.parse(c.retrievedAt)))
+            throw Error('Invalid enrichment timestamp');
+        if (v.enrichment && (Date.parse(c.retrievedAt) < Date.parse(v.enrichment.retrievedAt)
+            || Object.keys(v.enrichment.fields).some(name => !Object.hasOwn(fields, name))))
+            throw Error('Stale or incomplete enrichment capture');
         v.enrichment = { source: c.url, retrievedAt: c.retrievedAt, mode: c.mode, fields };
         report.enriched++;
     }
