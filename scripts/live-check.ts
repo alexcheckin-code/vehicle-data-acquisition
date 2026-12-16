@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { empty, ingest, parseInput } from '../src/import.ts';
+import { enrich, live } from '../src/enrich.ts';
+const state = empty();
+const rows = parseInput(readFileSync(new URL('../data/dealer-initial.json', import.meta.url), 'utf8'), 'json');
+const imported = ingest(state, rows, {id:'public-sample', kind:'dealer', format:'json'}, '2026-12-01');
+assert.equal(imported.inserted, 1);
+const report = await enrich(state, live);
+const vehicle = Object.values(state.vehicles)[0];
+console.log('LIVE_RECEIPT ' + JSON.stringify({report, issues: state.enrichmentIssues, enrichment: vehicle.enrichment ?? null}));
+assert.deepEqual(report, {enriched:1, skipped:0, failed:0});
+assert.equal(vehicle.enrichment?.mode, 'live');

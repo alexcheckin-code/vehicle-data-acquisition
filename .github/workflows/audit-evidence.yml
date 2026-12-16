@@ -1,0 +1,28 @@
+name: Extended audit evidence
+on: [push]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Resolve exact development dependency lock
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          node -e 'console.log("AUDIT_LOCK " + JSON.stringify(require("./package-lock.json")))'
+          npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+      - name: Synthetic scale checks
+        run: node --experimental-strip-types scripts/benchmark.ts
+      - name: One real NHTSA sample
+        continue-on-error: true
+        run: node --experimental-strip-types scripts/live-check.ts
+      - name: Dependency advisory check
+        continue-on-error: true
+        run: npm audit --json
